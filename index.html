@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>URL.LINK - Neural Link Compression</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Space Mono', monospace;
+      background: linear-gradient(to bottom right, #020617, #0f172a, #020617);
+      min-height: 100vh;
+      color: #cffafe;
+      padding: 1rem;
+    }
+
+    .container {
+      max-width: 56rem;
+      margin: 0 auto;
+      padding: 2rem 0;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    .title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2.5rem, 8vw, 4rem);
+      font-weight: 900;
+      background: linear-gradient(to right, #22d3ee, #3b82f6, #9333ea);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 1rem;
+    }
+
+    .subtitle {
+      color: #67e8f9;
+      font-size: 0.875rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(34, 211, 238, 0.2);
+      border-radius: 1rem;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.2);
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    @media (min-width: 768px) {
+      .input-group {
+        flex-direction: row;
+      }
+    }
+
+    .url-input {
+      flex: 1;
+      background: rgba(15, 23, 42, 0.5);
+      border: 2px solid rgba(6, 182, 212, 0.3);
+      border-radius: 0.5rem;
+      padding: 1rem 1.5rem;
+      color: #cffafe;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.875rem;
+      outline: none;
+    }
+
+    .url-input:focus {
+      border-color: #22d3ee;
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.3);
+    }
+
+    .btn {
+      background: linear-gradient(to right, #06b6d4, #2563eb);
+      color: #0f172a;
+      font-weight: bold;
+      padding: 1rem 2rem;
+      border: none;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      font-family: 'Space Mono', monospace;
+      transition: all 0.3s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: linear-gradient(to right, #22d3ee, #3b82f6);
+      transform: translateY(-2px);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .error {
+      color: #f87171;
+      font-size: 0.75rem;
+      margin-top: 0.5rem;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stats-number {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #67e8f9;
+    }
+
+    .url-item {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(34, 211, 238, 0.2);
+      border-radius: 0.75rem;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+      transition: transform 0.2s;
+    }
+
+    .url-item:hover {
+      transform: scale(1.01);
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.3);
+    }
+
+    .url-content {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .url-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .short-code {
+      color: #67e8f9;
+      font-weight: bold;
+      font-size: 1.125rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .url-original {
+      color: #94a3b8;
+      font-size: 0.875rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-bottom: 0.5rem;
+    }
+
+    .url-timestamp {
+      color: #475569;
+      font-size: 0.75rem;
+    }
+
+    .url-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .action-btn {
+      padding: 0.75rem;
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      border-radius: 0.5rem;
+      cursor: pointer;
+      color: #22d3ee;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .action-btn:hover {
+      background: rgba(6, 182, 212, 0.2);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: #64748b;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1 class="title">URL.LINK</h1>
+      <p class="subtitle">Neural Link Compression System v2.0</p>
+    </div>
+
+    <div class="card">
+      <div class="input-group">
+        <input 
+          type="text" 
+          id="urlInput" 
+          class="url-input" 
+          placeholder="https://example.com/your-very-long-url-here"
+        >
+        <button id="compressBtn" class="btn">COMPRESS</button>
+      </div>
+      <div id="errorMsg" class="error hidden"></div>
+    </div>
+
+    <div id="statsCard" class="card hidden">
+      <div class="stats">
+        <div>
+          <p style="color: #22d3ee; font-size: 0.75rem; text-transform: uppercase; margin-bottom: 0.5rem;">Total Links</p>
+          <p class="stats-number" id="statsCount">0</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="urlList" class="hidden">
+      <h2 style="color: #22d3ee; font-size: 0.875rem; text-transform: uppercase; margin-bottom: 1rem;">
+        📎 Compressed Links
+      </h2>
+      <div id="urlItems"></div>
+    </div>
+
+    <div id="emptyState" class="card empty-state">
+      <p style="font-size: 1.125rem; color: #22d3ee; margin-bottom: 0.5rem;">No Links Yet</p>
+      <p>Enter a URL above to create your first shortened link</p>
+    </div>
+  </div>
+
+  <script>
+    let urls = [];
+
+    const urlInput = document.getElementById('urlInput');
+    const compressBtn = document.getElementById('compressBtn');
+    const errorMsg = document.getElementById('errorMsg');
+    const statsCard = document.getElementById('statsCard');
+    const statsCount = document.getElementById('statsCount');
+    const urlList = document.getElementById('urlList');
+    const urlItems = document.getElementById('urlItems');
+    const emptyState = document.getElementById('emptyState');
+
+    // Load URLs on startup
+    loadUrls();
+
+    compressBtn.addEventListener('click', shortenUrl);
+    urlInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') shortenUrl();
+    });
+
+    function loadUrls() {
+      const keys = Object.keys(localStorage).filter(k => k.startsWith('url:'));
+      urls = keys.map(key => {
+        try {
+          return JSON.parse(localStorage.getItem(key));
+        } catch {
+          return null;
+        }
+      }).filter(Boolean).sort((a, b) => b.timestamp - a.timestamp);
+      
+      renderUrls();
+    }
+
+    function generateShortCode() {
+      const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
+
+    function isValidUrl(string) {
+      try {
+        new URL(string);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function showError(message) {
+      errorMsg.textContent = message;
+      errorMsg.classList.remove('hidden');
+    }
+
+    function hideError() {
+      errorMsg.classList.add('hidden');
+    }
+
+    function shortenUrl() {
+      const url = urlInput.value.trim();
+      
+      if (!url) {
+        showError('Please enter a URL');
+        return;
+      }
+
+      if (!isValidUrl(url)) {
+        showError('Please enter a valid URL (include http:// or https://)');
+        return;
+      }
+
+      hideError();
+      compressBtn.disabled = true;
+      compressBtn.textContent = 'COMPRESSING...';
+
+      setTimeout(() => {
+        const shortCode = generateShortCode();
+        const newUrl = {
+          id: shortCode,
+          original: url,
+          short: `short.link/${shortCode}`,
+          timestamp: Date.now()
+        };
+
+        try {
+          localStorage.setItem(`url:${shortCode}`, JSON.stringify(newUrl));
+          urls.unshift(newUrl);
+          renderUrls();
+          urlInput.value = '';
+        } catch (err) {
+          showError('Failed to save URL. Please try again.');
+        }
+
+        compressBtn.disabled = false;
+        compressBtn.textContent = 'COMPRESS';
+      }, 300);
+    }
+
+    function copyToClipboard(text, buttonElement) {
+      navigator.clipboard.writeText(text);
+      const originalText = buttonElement.textContent;
+      buttonElement.textContent = '✓ Copied!';
+      buttonElement.style.color = '#4ade80';
+      
+      setTimeout(() => {
+        buttonElement.textContent = originalText;
+        buttonElement.style.color = '#22d3ee';
+      }, 2000);
+    }
+
+    function deleteUrl(id) {
+      if (confirm('Delete this shortened URL?')) {
+        try {
+          localStorage.removeItem(`url:${id}`);
+          urls = urls.filter(u => u.id !== id);
+          renderUrls();
+        } catch (err) {
+          console.error('Failed to delete URL');
+        }
+      }
+    }
+
+    function renderUrls() {
+      if (urls.length === 0) {
+        statsCard.classList.add('hidden');
+        urlList.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      statsCard.classList.remove('hidden');
+      urlList.classList.remove('hidden');
+      statsCount.textContent = urls.length;
+
+      urlItems.innerHTML = urls.map(item => `
+        <div class="url-item">
+          <div class="url-content">
+            <div class="url-info">
+              <div class="short-code">${item.short}</div>
+              <div class="url-original" title="${item.original}">${item.original}</div>
+              <div class="url-timestamp">Created: ${new Date(item.timestamp).toLocaleString()}</div>
+            </div>
+            <div class="url-actions">
+              <button class="action-btn" onclick="copyToClipboard('${item.short}', this)">📋 Copy</button>
+              <a href="${item.original}" target="_blank" class="action-btn">🔗 Open</a>
+              <button class="action-btn" onclick="deleteUrl('${item.id}')" style="border-color: rgba(239, 68, 68, 0.3);">🗑️ Delete</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+  </script>
+</body>
+</html>
